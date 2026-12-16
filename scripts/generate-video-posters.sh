@@ -13,6 +13,11 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v magick >/dev/null 2>&1; then
+  echo "Error: ImageMagick (magick) is required but was not found in PATH." >&2
+  exit 1
+fi
+
 if [[ ! -d "${ASSETS_DIR}" ]]; then
   echo "Error: assets directory does not exist: ${ASSETS_DIR}" >&2
   exit 1
@@ -43,11 +48,10 @@ for video in "${videos[@]}"; do
     -i "${video}" \
     -frames:v 1 \
     -vf "scale='min(${MAX_WIDTH},iw)':-2" \
-    -c:v libwebp \
-    -quality 82 \
-    -compression_level 6 \
-    -y \
-    "${poster}"
+    -c:v png \
+    -f image2pipe \
+    - \
+    | magick png:- -quality 82 -define webp:method=6 "${poster}"
 done
 
 echo "Generated ${#videos[@]} poster image(s)."
